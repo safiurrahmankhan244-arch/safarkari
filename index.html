@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سفر کیری – ٹرانسپورٹ ایپ</title>
+<meta name="claude:search" content="Urdu ride and cargo booking app prototype like Bykea, inDrive and Yango. Customers book loaders, Suzuki, trucks, coaster, Hiace, furniture shifting and picnic vans and offer their own fare. Drivers register, upload vehicle documents and bid on requests.">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a8f5c"><link rel="icon" href="icon-192.png"><link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f8;--c:#fff;--t:#14202b;--m:#667;--p:#0a8f5c;--p2:#e3f6ee;--b:#dde3e8;--w:#e8a100}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10171d;--c:#1a232b;--t:#eef2f5;--m:#9aa7b2;--p:#2dc98b;--p2:#173a2d;--b:#2c3944}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--t);font-family:'Noto Nastaliq Urdu',Tahoma,sans-serif;line-height:2}
+#app{max-width:460px;margin:0 auto;min-height:100vh;padding:10px 14px 30px}
+h2{margin:6px 0;font-size:20px}.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;margin:10px 0}
+button{font:inherit;border:0;border-radius:12px;padding:6px 14px;background:var(--p);color:#fff;cursor:pointer}
+button.g{background:var(--p2);color:var(--p)}button.w{background:var(--w)}button.f{width:100%;padding:8px}
+input,select,textarea{font:inherit;width:100%;padding:4px 10px;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--t);margin:3px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.v{text-align:center;padding:6px 2px;border:2px solid var(--b);border-radius:12px;cursor:pointer;font-size:12px;line-height:1.7;background:var(--c)}
+.v b{display:block;font-size:26px;line-height:1.3}.v.on{border-color:var(--p);background:var(--p2)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.m{color:var(--m);font-size:13px}
+.tag{padding:0 10px;border-radius:20px;background:var(--p2);color:var(--p);font-size:12px}.tag.w{background:#fff2cc;color:#8a6200}
+.bar{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}.bar button{flex:1}
+html[dir=ltr] body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.55}
+svg{width:100%;border-radius:12px;background:#e9efe9;display:block}
+</style></head><body><div id="app"></div>
+<script>
+const V=[['rick','🛺','لوڈر رکشہ',150,35],['sopen','🛻','سوزوکی اوپن',300,50],['smini','🚚','شہ زور منی',500,70],['shz','🚛','شہ زور',800,95],['mazda','🚚','مزدا',1200,130],['truck','🚛','ٹرک',2000,200],['hiace','🚐','ہائی ایس',800,80],['hroof','🚐','ہائی روف',1000,90],['coast','🚌','کوسٹر',2500,150],['bus','🚍','75 سیٹر بس',5000,250],['furn','📦','فرنیچر شفٹنگ',1500,100],['party','🎉','پکنک / پارٹی',3000,150]];
+const P=[['صدر',200,200],['کلفٹن',230,280],['گلشن اقبال',320,150],['ڈیفنس',280,310],['نارتھ ناظم آباد',250,70],['ملیر',430,200],['کورنگی',380,290],['لانڈھی',480,250]];
+const DOCS=['شناختی کارڈ (آگے)','شناختی کارڈ (پیچھے)','ڈرائیونگ لائسنس','گاڑی کی رجسٹریشن بک','گاڑی کی تصویر'];
+let S={reqs:[],drivers:[]},me=null,scr='home',sel='smini',d={};
+try{S=JSON.parse(localStorage.getItem('sk'))||S}catch(e){}
+const save=()=>{try{localStorage.setItem('sk',JSON.stringify(S))}catch(e){}};
+const vv=id=>V.find(v=>v[0]==id),$=id=>document.getElementById(id).value;
+const go=s=>{scr=s;R()};const km=(a,b)=>Math.max(2,Math.round(Math.hypot(P[a][1]-P[b][1],P[a][2]-P[b][2])*.09*10)/10);
+const est=(v,k,l)=>Math.round((vv(v)[3]+vv(v)[4]*k+(l||0)*400)/50)*50;
+const myReq=()=>S.reqs.find(r=>r.cust==me.phone&&r.st!='done'&&r.st!='cancel');
+const myD=()=>S.drivers.find(x=>x.phone==me.phone);
+function map(r){const a=P[r.a],b=P[r.b];let s='<svg viewBox="0 0 540 360"><path d="M0 330Q200 350 320 330T540 340V360H0Z" fill="#9cc8e8"/><g stroke="#cfd8cf" stroke-width="8"><path d="M0 120H540M0 240H540M150 0V360M350 0V360"/></g>';
+P.forEach(p=>s+=`<circle cx="${p[1]}" cy="${p[2]}" r="5" fill="#889"/><text x="${p[1]}" y="${p[2]-9}" font-size="13" text-anchor="middle" fill="#445">${p[0]}</text>`);
+s+=`<line x1="${a[1]}" y1="${a[2]}" x2="${b[1]}" y2="${b[2]}" stroke="#0a8f5c" stroke-width="5" stroke-dasharray="8 6"/><circle cx="${a[1]}" cy="${a[2]}" r="9" fill="#0a8f5c"/><circle cx="${b[1]}" cy="${b[2]}" r="9" fill="#d33"/>`;
+if(r.st=='accepted')s+=`<text font-size="26"><animateMotion dur="12s" repeatCount="indefinite" path="M${a[1]} ${a[2]}L${b[1]} ${b[2]}"/>${vv(r.v)[1]}</text>`;
+return s+'</svg>'}
+function head(t){return `<div class="row"><h2>🚚 سفر کیری</h2><span class="m">${t||''}</span><button class="g" onclick="lang=lang=='ur'?'en':'ur';R()">${lang=='ur'?'English':'اردو'}</button></div>`}
+function R0(){const A=document.getElementById('app');
+if(scr=='home')A.innerHTML=head()+`<div class="card"><h2>خوش آمدید</h2><p class="m">سامان شفٹ کریں، گاڑی بک کریں، اپنا کرایہ خود بتائیں۔</p><button class="f" onclick="go('clogin')">👤 میں کسٹمر ہوں</button><br><br><button class="f g" onclick="go('dlogin')">🚛 میں ڈرائیور ہوں</button></div><div class="card m">گاڑیاں: ${V.map(v=>v[1]+' '+v[2]).join(' · ')}</div>`;
+else if(scr=='clogin'||scr=='dlogin'){const dr=scr=='dlogin';A.innerHTML=head(dr?'ڈرائیور لاگ ان':'کسٹمر لاگ ان')+`<div class="card"><label>نام</label><input id="n"><label>موبائل نمبر</label><input id="ph" type="tel" placeholder="03XXXXXXXXX" style="direction:ltr">${dr?`<label>گاڑی کی قسم</label><select id="vt">${V.map(v=>`<option value="${v[0]}">${v[1]} ${v[2]}</option>`).join('')}</select><label>نمبر پلیٹ</label><input id="pl" style="direction:ltr" placeholder="ABC-123"><label>گاڑی کا ماڈل / سیٹیں / وزن کی گنجائش</label><input id="md">`:''}<label>ای میل</label><input id="em" type="email" style="direction:ltr"><label>پاس ورڈ (کم از کم 6 حروف)</label><input id="pw" type="password" style="direction:ltr"><br><button class="f" onclick="login(${dr})">لاگ ان / رجسٹر</button><br><br><button class="f g" onclick="go('home')">واپس</button></div>`}
+else if(me.role=='c')C(A);else D(A)}
+function login(dr){const n=$('n'),ph=$('ph');if(n.length<2||!/^03\d{9}$/.test(ph)||$('otp').length<4)return alert('نام، درست موبائل نمبر (03XXXXXXXXX) اور OTP درج کریں');
+me={role:dr?'d':'c',phone:ph,name:n};
+if(dr&&!myD()){S.drivers.push({phone:ph,name:n,vt:$('vt'),pl:$('pl'),md:$('md'),docs:{},st:'new',on:false,earn:0,trips:0});save()}
+go(dr?'dhome':'chome')}
+function C(A){const r=myReq();
+if(scr=='chome'&&r)scr=r.st=='open'?'cwait':'ctrip';
+if(scr=='chome'){const a=d.a??0,b=d.b??1,l=d.l??0,k=km(a,b),f=vv(sel);
+A.innerHTML=head('ہیلو '+me.name)+`<div class="bar"><button class="g" onclick="go('chist')">📋 میری بکنگز</button><button class="g" onclick="out()">لاگ آؤٹ</button></div>${map({a,b,st:''})}<div class="card"><label>📍 پک اپ</label><select id="a" onchange="upd()">${P.map((p,i)=>`<option value="${i}" ${i==a?'selected':''}>${p[0]}</option>`).join('')}</select><label>🏁 ڈراپ</label><select id="b" onchange="upd()">${P.map((p,i)=>`<option value="${i}" ${i==b?'selected':''}>${p[0]}</option>`).join('')}</select><p class="m">فاصلہ تقریباً ${k} کلومیٹر</p></div><div class="grid">${V.map(v=>`<div class="v ${v[0]==sel?'on':''}" onclick="sel='${v[0]}';upd()"><b>${v[1]}</b>${v[2]}</div>`).join('')}</div><div class="card">${['furn','rick','sopen','smini','shz','mazda','truck'].includes(sel)?`<label>👷 لوڈرز / مزدور (فی کس Rs 400)</label><select id="l" onchange="upd()">${[0,1,2,3,4].map(i=>`<option ${i==l?'selected':''}>${i}</option>`).join('')}</select>`:''}<label>📝 تفصیل (سامان / مہمان / تاریخ)</label><textarea id="nt" rows="2"></textarea><label>💰 آپ کا کرایہ (Rs) – تجویز: ${est(sel,k,l)}</label><input id="pr" type="number" value="${d.pr||est(sel,k,l)}"><br><button class="f" onclick="book()">${f[1]} ${f[2]} بک کریں</button></div>`}
+else if(scr=='cwait'){A.innerHTML=head('ڈرائیورز کا انتظار')+map(r)+`<div class="card"><b>آپ کی آفر: Rs ${r.price}</b> <span class="tag w">${vv(r.v)[2]}</span><br><span class="m">${P[r.a][0]} ← ${P[r.b][0]}</span></div><h2>ڈرائیورز کی آفرز (${r.offers.length})</h2>${r.offers.map((o,i)=>`<div class="card row"><div>🚛 <b>${o.name}</b><br><span class="m">⭐ ${o.rt} · ${o.eta} منٹ دور</span></div><div><b>Rs ${o.p}</b><br><button onclick="acc('${r.id}',${i})">قبول</button></div></div>`).join('')||'<p class="m">ڈرائیورز آفر بھیج رہے ہیں…</p>'}<button class="f g" onclick="canc('${r.id}')">بکنگ منسوخ کریں</button>`;
+if(r.offers.length<2&&!r.sim){r.sim=1;sim(r.id)}}
+else if(scr=='ctrip'){A.innerHTML=head('سفر جاری')+map(r)+`<div class="card"><b>🚛 ${r.drv.name}</b> <span class="tag">${r.drv.pl||'—'}</span><br><span class="m">📞 ${r.drv.tel||''} · ⭐ ${r.drv.rt||4.8}</span><br>کرایہ: <b>Rs ${r.fare}</b> (نقد)</div><button class="f" onclick="fin('${r.id}')">✅ سفر مکمل ہوا</button><br><br><button class="f g" onclick="alert('SOS: 15 / 1122 پر کال کریں۔ (ڈیمو)')">🆘 ایمرجنسی SOS</button>`}
+else if(scr=='chist'){A.innerHTML=head('بکنگز')+`<div class="bar"><button class="g" onclick="go('chome')">← واپس</button></div>`+(S.reqs.filter(x=>x.cust==me.phone).map(x=>`<div class="card row"><div>${vv(x.v)[1]} ${P[x.a][0]} ← ${P[x.b][0]}<br><span class="m">${x.fare||x.price} Rs</span></div><span class="tag">${{done:'مکمل',cancel:'منسوخ',open:'کھلی',accepted:'جاری'}[x.st]}</span></div>`).join('')||'<p class="m">کوئی بکنگ نہیں</p>')}}
+function upd(){const a=document.getElementById('a'),b=document.getElementById('b'),l=document.getElementById('l');d={a:+(a?a.value:d.a),b:+(b?b.value:d.b),l:+(l?l.value:0)};R()}
+function book(){const a=d.a??0,b=d.b??1;if(a==b)return alert('پک اپ اور ڈراپ مختلف رکھیں');
+S.reqs.push({id:'r'+Date.now(),cust:me.phone,cname:me.name,v:sel,a,b,k:km(a,b),l:d.l||0,price:+$('pr'),note:$('nt'),st:'open',offers:[]});save();d={};go('cwait')}
+function sim(id){const N=[['احمد خان','K-4521'],['بلال ٹرانسپورٹ','KHI-889'],['رحیم بخش','L-2210']];[2500,5000].forEach((t,i)=>setTimeout(()=>{const r=S.reqs.find(x=>x.id==id);if(!r||r.st!='open')return;r.offers.push({name:N[i][0],pl:N[i][1],p:r.price+i*100+(i?50:0),rt:(4.6+i*.2).toFixed(1),eta:4+i*3});save();if(me&&scr=='cwait')R()},t))}
+function acc(id,i){const r=S.reqs.find(x=>x.id==id),o=r.offers[i];r.st='accepted';r.drv=o;r.fare=o.p;save();go('ctrip')}
+function canc(id){S.reqs.find(x=>x.id==id).st='cancel';save();go('chome')}
+function fin(id){const r=S.reqs.find(x=>x.id==id);r.st='done';const dd=S.drivers.find(x=>x.phone==r.drv.phone);if(dd){dd.earn+=r.fare;dd.trips++}save();alert('شکریہ! آپ کا سفر مکمل ہوا۔ ڈرائیور کو ⭐ ریٹنگ دیں (ڈیمو)');go('chome')}
+function D(A){const x=myD();if(!x){A.innerHTML=head()+'<p class="m">لوڈ ہو رہا ہے…</p>';return}
+if(scr=='dlogin'||scr=='dhome')scr=x.st=='approved'?'dhome':'ddocs';
+const top=`<div class="bar"><button class="g" onclick="out()">لاگ آؤٹ</button></div>`;
+if(scr=='ddocs'){const up=DOCS.filter((_,i)=>x.docs[i]).length;
+A.innerHTML=head('ڈرائیور پروفائل')+top+`<div class="card"><b>${x.name}</b> · ${vv(x.vt)[1]} ${vv(x.vt)[2]}<br><span class="m">${x.pl||''} ${x.md||''}</span></div><div class="card"><h2>📄 دستاویزات اپلوڈ کریں (${up}/5)</h2>${DOCS.map((t,i)=>`<div class="row"><span>${x.docs[i]?'✅':'⬜'} ${t}</span><label class="tag" style="cursor:pointer">${x.docs[i]?'تبدیل':'اپلوڈ'}<input type="file" accept="image/*,.pdf" capture="environment" hidden onchange="doc(${i},this)"></label></div>${x.docs[i]?`<div class="m" style="margin-right:25px">${x.docs[i]}</div>`:''}`).join('')}<br>${up<5?'<p class="m">تمام 5 دستاویزات اپلوڈ کریں</p>':x.st=='review'?'<span class="tag w">⏳ زیرِ جائزہ – منظوری کا انتظار</span>':'<button class="f" onclick="subm()">منظوری کے لیے بھیجیں</button>'}</div>`}
+else{A.innerHTML=head('ڈیش بورڈ')+top+`<div class="card row"><div><b>${x.name}</b><br><span class="m">${vv(x.vt)[1]} ${x.pl}</span></div><button class="${x.on?'':'w'}" onclick="tog()">${x.on?'🟢 آن لائن':'⚫ آف لائن'}</button></div><div class="grid"><div class="card" style="text-align:center">آمدنی<br><b>Rs ${x.earn}</b></div><div class="card" style="text-align:center">سفر<br><b>${x.trips}</b></div><div class="card" style="text-align:center">ریٹنگ<br><b>⭐ 4.8</b></div></div>`+(x.on?(()=>{const L=S.reqs.filter(r=>r.st=='open'&&r.v==x.vt);const act=S.reqs.find(r=>r.st=='accepted'&&r.drv&&r.drv.phone==x.phone);
+return (act?`<div class="card">🚛 فعال سفر: ${act.cname}، ${P[act.a][0]} ← ${P[act.b][0]}، Rs ${act.fare}</div>`:'')+`<h2>نئی درخواستیں (${L.length})</h2>`+(L.map(r=>{const mine=r.offers.find(o=>o.phone==x.phone);return `<div class="card">${vv(r.v)[1]} <b>${P[r.a][0]} ← ${P[r.b][0]}</b> <span class="tag">${r.k} کلومیٹر</span><br><span class="m">👤 ${r.cname}${r.l?' · 👷 '+r.l+' لوڈر':''} ${r.note?'· '+r.note:''}</span><div class="row"><b>Rs ${r.price}</b>${mine?'<span class="tag w">آفر بھیج دی: Rs '+mine.p+'</span>':`<button onclick="offer('${r.id}',${r.price})">قبول</button>`}</div>${mine?'':`<div class="row"><input id="o${r.id}" type="number" placeholder="اپنا کرایہ" style="width:60%"><button class="g" onclick="offer('${r.id}',+document.getElementById('o${r.id}').value)">آفر بھیجیں</button></div>`}</div>`}).join('')||'<p class="m">اس وقت کوئی درخواست نہیں…</p>')})():'<p class="m">آن لائن ہوں تاکہ بکنگ ملیں۔</p>')}}
+function doc(i,el){const f=el.files[0];if(!f)return;const x=myD();x.docs[i]=f.name;save();R()}
+function subm(){const x=myD();x.st='review';save();R();setTimeout(()=>{x.st='approved';save();if(me&&scr=='ddocs')go('dhome')},3500)}
+function tog(){const x=myD();x.on=!x.on;save();R()}
+function offer(id,p){if(!p||p<100)return alert('درست کرایہ لکھیں');const x=myD(),r=S.reqs.find(q=>q.id==id);r.offers.push({phone:x.phone,name:x.name,pl:x.pl,p,rt:'4.8',eta:5});save();R()}
+
+let lang='ur';
+const EN={'سفر کیری':'SafarKari','خوش آمدید':'Welcome','سامان شفٹ کریں، گاڑی بک کریں، اپنا کرایہ خود بتائیں۔':'Move goods, book a vehicle, name your own fare.','میں کسٹمر ہوں':'I am a Customer','میں ڈرائیور ہوں':'I am a Driver','گاڑیاں: ':'Vehicles: ','ڈرائیور لاگ ان':'Driver Login','کسٹمر لاگ ان':'Customer Login','نام':'Name','موبائل نمبر':'Mobile number','گاڑی کی قسم':'Vehicle type','نمبر پلیٹ':'Number plate','گاڑی کا ماڈل / سیٹیں / وزن کی گنجائش':'Vehicle model / seats / load capacity','OTP (ڈیمو: کوئی بھی 4 ہندسے)':'OTP (demo: any 4 digits)','لاگ ان / رجسٹر':'Login / Register','← واپس':'‹ Back','واپس':'Back','نام، درست موبائل نمبر (03XXXXXXXXX) اور OTP درج کریں':'Enter name, a valid mobile number (03XXXXXXXXX) and OTP','ہیلو ':'Hello ','📋 میری بکنگز':'📋 My bookings','لاگ آؤٹ':'Logout','📍 پک اپ':'📍 Pickup','🏁 ڈراپ':'🏁 Drop-off','فاصلہ تقریباً ':'Distance approx. ',' کلومیٹر':' km','👷 لوڈرز / مزدور (فی کس Rs 400)':'👷 Loaders / labour (Rs 400 each)','📝 تفصیل (سامان / مہمان / تاریخ)':'📝 Details (goods / guests / date)','💰 آپ کا کرایہ (Rs) – تجویز: ':'💰 Your fare (Rs) – suggested: ',' بک کریں':' – Book now','پک اپ اور ڈراپ مختلف رکھیں':'Pickup and drop-off must differ','ڈرائیورز کا انتظار':'Waiting for drivers','آپ کی آفر: Rs':'Your offer: Rs','ڈرائیورز کی آفرز':'Driver offers',' منٹ دور':' min away','قبول':'Accept','ڈرائیورز آفر بھیج رہے ہیں…':'Drivers are sending offers…','بکنگ منسوخ کریں':'Cancel booking','سفر جاری':'Trip in progress','کرایہ: ':'Fare: ','(نقد)':'(cash)','✅ سفر مکمل ہوا':'✅ Trip completed','🆘 ایمرجنسی SOS':'🆘 Emergency SOS','SOS: 15 / 1122 پر کال کریں۔ (ڈیمو)':'SOS: call 15 / 1122. (demo)','بکنگز':'Bookings','مکمل':'Completed','منسوخ':'Cancelled','کھلی':'Open','جاری':'Ongoing','کوئی بکنگ نہیں':'No bookings','شکریہ! آپ کا سفر مکمل ہوا۔ ڈرائیور کو ⭐ ریٹنگ دیں (ڈیمو)':'Thank you! Your trip is complete. Rate the driver ⭐ (demo)','ڈرائیور پروفائل':'Driver Profile','📄 دستاویزات اپلوڈ کریں':'📄 Upload documents','تمام 5 دستاویزات اپلوڈ کریں':'Upload all 5 documents','⏳ زیرِ جائزہ – منظوری کا انتظار':'⏳ Under review – awaiting approval','منظوری کے لیے بھیجیں':'Submit for approval','اپلوڈ':'Upload','تبدیل':'Change','شناختی کارڈ (آگے)':'CNIC (front)','شناختی کارڈ (پیچھے)':'CNIC (back)','ڈرائیونگ لائسنس':'Driving licence','گاڑی کی رجسٹریشن بک':'Vehicle registration book','گاڑی کی تصویر':'Vehicle photo','ڈیش بورڈ':'Dashboard','🟢 آن لائن':'🟢 Online','⚫ آف لائن':'⚫ Offline','آمدنی':'Earnings','فعال سفر':'Active trip','سفر':'Trips','ریٹنگ':'Rating','نئی درخواستیں':'New requests','آن لائن ہوں تاکہ بکنگ ملیں۔':'Go online to receive bookings.','اس وقت کوئی درخواست نہیں…':'No requests right now…','آفر بھیج دی: Rs':'Offer sent: Rs','اپنا کرایہ':'Your fare','آفر بھیجیں':'Send offer',' لوڈر':' loaders','درست کرایہ لکھیں':'Enter a valid fare','لوڈر رکشہ':'Loader rickshaw','سوزوکی اوپن':'Suzuki open','شہ زور منی':'Shehzore mini','شہ زور':'Shehzore','مزدا':'Mazda','ٹرک':'Truck','ہائی ایس':'Hiace','ہائی روف':'Hi-Roof','کوسٹر':'Coaster','75 سیٹر بس':'75-seater bus','فرنیچر شفٹنگ':'Furniture shifting','پکنک / پارٹی':'Picnic / Party','صدر':'Saddar','کلفٹن':'Clifton','گلشن اقبال':'Gulshan-e-Iqbal','ڈیفنس':'Defence','نارتھ ناظم آباد':'North Nazimabad','ملیر':'Malir','کورنگی':'Korangi','لانڈھی':'Landhi','بلال ٹرانسپورٹ':'Bilal Transport','احمد خان':'Ahmed Khan','رحیم بخش':'Rahim Baksh','←':'→'};
+const KS=Object.keys(EN).sort((a,b)=>b.length-a.length);
+const T=s=>lang=='en'?KS.reduce((x,k)=>x.split(k).join(EN[k]),s):s;
+const _al=window.alert.bind(window);window.alert=m=>_al(T(m));
+function R(){const A=document.getElementById('app');document.documentElement.dir=lang=='en'?'ltr':'rtl';document.documentElement.lang=lang=='en'?'en':'ur';R0();if(lang=='en')A.innerHTML=T(A.innerHTML)}
+/* ===== Supabase connection ===== */
+const U='https://avpcjlzqghquhjecezre.supabase.co',K='sb_publishable_qjzz79l41FPZFYUh5ZZzbA_PtquKiay';
+const em_=e=>(e&&(e.message||e.msg||e.error_description||e.error))||'';
+const sess=()=>{try{localStorage.setItem('skm',JSON.stringify(me))}catch(e){}};
+async function rf(){try{const r=await fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:me.rt})});if(!r.ok)return false;const j=await r.json();me.tok=j.access_token;me.rt=j.refresh_token;sess();return true}catch(e){return false}}
+async function api(p,o={},again=1){const h={apikey:K,...(o.h||{})};if(me&&me.tok)h.Authorization='Bearer '+me.tok;if(!o.raw)h['Content-Type']='application/json';
+const r=await fetch(U+p,{method:o.m||'GET',headers:h,body:o.raw||(o.b?JSON.stringify(o.b):undefined)});
+if(r.status==401&&me&&me.rt&&again&&await rf())return api(p,o,0);
+const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){j=t}
+if(!r.ok)throw(j&&typeof j=='object'?j:{message:String(j)});return j}
+async function run(f){try{await f();await refresh();return 1}catch(e){alert('خرابی: '+em_(e));return 0}}
+async function refresh(){if(!me)return;try{
+const[rq,of,dr,cu]=await Promise.all([api('/rest/v1/requests?select=*&order=created_at.desc&limit=100'),api('/rest/v1/offers?select=*'),api('/rest/v1/drivers?select=*'),api('/rest/v1/customers?select=id,name')]);
+const dm={},cm={};dr.forEach(x=>dm[x.id]=x);cu.forEach(x=>cm[x.id]=x.name);
+S.drivers=dr.map(x=>({phone:x.id,name:x.name,vt:x.vtype,pl:x.plate,md:x.model,docs:x.docs||{},st:x.status,on:x.online,earn:x.earnings||0,trips:x.trips||0,tel:x.phone}));
+const dv=id=>{const x=dm[id];return x?{phone:id,name:x.name,pl:x.plate,tel:x.phone,rt:'4.8'}:{phone:id,name:'—',rt:'4.8'}};
+S.reqs=rq.map(r=>({id:r.id,cust:r.customer_id,cname:cm[r.customer_id]||'',v:r.vtype,a:+r.from_place,b:+r.to_place,k:+r.km,l:r.loaders||0,price:r.price,note:r.note||'',st:r.status,fare:r.fare,drv:r.driver_id?dv(r.driver_id):null,offers:of.filter(o=>o.request_id==r.id).map(o=>({...dv(o.driver_id),p:o.price,eta:5}))}))}catch(e){}}
+function out(){me=null;try{localStorage.removeItem('skm')}catch(e){}go('home')}
+function sim(){}
+async function login(dr){const n=$('n'),ph=$('ph'),em=$('em').trim(),pw=$('pw'),vt=dr?$('vt'):'',pl=dr?$('pl'):'',md=dr?$('md'):'';
+if(n.length<2||!/^03\d{9}$/.test(ph)||!/.+@.+\..+/.test(em)||pw.length<6)return alert('نام، درست موبائل نمبر (03XXXXXXXXX)، ای میل اور پاس ورڈ (6+) درج کریں');
+try{let r;try{r=await api('/auth/v1/token?grant_type=password',{m:'POST',b:{email:em,password:pw}})}catch(e){r=await api('/auth/v1/signup',{m:'POST',b:{email:em,password:pw}});if(!r.access_token)return alert('اکاؤنٹ بن گیا۔ ای میل کی تصدیق کریں، یا Supabase میں Confirm email بند کریں۔')}
+me={role:dr?'d':'c',phone:r.user.id,ph,name:n,tok:r.access_token,rt:r.refresh_token};
+const tb=dr?'drivers':'customers',ex=await api(`/rest/v1/${tb}?id=eq.${me.phone}&select=id`);
+if(!ex.length)await api('/rest/v1/'+tb,{m:'POST',b:dr?{id:me.phone,name:n,phone:ph,vtype:vt,plate:pl,model:md}:{id:me.phone,name:n,phone:ph}});
+sess();await refresh();go(dr?'dhome':'chome')}catch(e){me=null;alert('لاگ ان نہیں ہو سکا: '+em_(e))}}
+async function book(){const a=d.a??0,b=d.b??1;if(a==b)return alert('پک اپ اور ڈراپ مختلف رکھیں');
+const body={customer_id:me.phone,vtype:sel,from_place:''+a,to_place:''+b,km:km(a,b),loaders:d.l||0,price:+$('pr'),note:$('nt')};d={};
+if(await run(()=>api('/rest/v1/requests',{m:'POST',b:body})))go('cwait')}
+async function acc(id,i){const o=S.reqs.find(x=>x.id==id).offers[i];if(await run(()=>api('/rest/v1/requests?id=eq.'+id,{m:'PATCH',b:{status:'accepted',driver_id:o.phone,fare:o.p}})))go('ctrip')}
+async function canc(id){if(await run(()=>api('/rest/v1/requests?id=eq.'+id,{m:'PATCH',b:{status:'cancel'}})))go('chome')}
+async function fin(id){const r=S.reqs.find(x=>x.id==id);if(await run(async()=>{await api('/rest/v1/requests?id=eq.'+id,{m:'PATCH',b:{status:'done'}});const dd=S.drivers.find(x=>x.phone==r.drv.phone);if(dd)await api('/rest/v1/drivers?id=eq.'+dd.phone,{m:'PATCH',b:{earnings:dd.earn+r.fare,trips:dd.trips+1}})})){alert('شکریہ! آپ کا سفر مکمل ہوا۔ ڈرائیور کو ⭐ ریٹنگ دیں (ڈیمو)');go('chome')}}
+async function doc(i,el){const f=el.files[0];if(!f)return;const x=myD(),path=`${me.phone}/${i}-${Date.now()}-${f.name.replace(/[^\w.]/g,'_')}`;
+if(await run(async()=>{await api('/storage/v1/object/docs/'+path,{m:'POST',raw:f,h:{'Content-Type':f.type||'application/octet-stream','x-upsert':'true'}});await api('/rest/v1/drivers?id=eq.'+me.phone,{m:'PATCH',b:{docs:{...x.docs,[i]:f.name}}})}))R();else alert('اپلوڈ نہیں ہو سکا: '+'')}
+async function subm(){if(await run(()=>api('/rest/v1/drivers?id=eq.'+me.phone,{m:'PATCH',b:{status:'review'}})))R()}
+async function tog(){const x=myD();if(await run(()=>api('/rest/v1/drivers?id=eq.'+me.phone,{m:'PATCH',b:{online:!x.on}})))R()}
+async function offer(id,p){if(!p||p<100)return alert('درست کرایہ لکھیں');if(await run(()=>api('/rest/v1/offers',{m:'POST',b:{request_id:id,driver_id:me.phone,price:p}})))R()}
+setInterval(async()=>{if(!me)return;const t=document.activeElement.tagName;if(t=='INPUT'||t=='TEXTAREA'||t=='SELECT')return;if(!['cwait','ctrip','dhome','ddocs'].includes(scr))return;await refresh();R()},4000);
+Object.assign(EN,{'ای میل':'Email','پاس ورڈ (کم از کم 6 حروف)':'Password (min 6 characters)','نام، درست موبائل نمبر (03XXXXXXXXX)، ای میل اور پاس ورڈ (6+) درج کریں':'Enter name, valid mobile number (03XXXXXXXXX), email and password (6+ characters)','اکاؤنٹ بن گیا۔ ای میل کی تصدیق کریں، یا Supabase میں Confirm email بند کریں۔':'Account created. Confirm your email, or turn off Confirm email in Supabase.','لاگ ان نہیں ہو سکا: ':'Login failed: ','خرابی: ':'Error: ','اپلوڈ نہیں ہو سکا: ':'Upload failed: ','لوڈ ہو رہا ہے…':'Loading…'});
+Object.keys(EN).forEach(k=>{if(!KS.includes(k))KS.push(k)});KS.sort((a,b)=>b.length-a.length);
+S={reqs:[],drivers:[]};
+try{me=JSON.parse(localStorage.getItem('skm'))}catch(e){me=null}
+if(me&&me.tok){scr=me.role=='c'?'chome':'dhome';R();refresh().then(R)}else{me=null;R()}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
